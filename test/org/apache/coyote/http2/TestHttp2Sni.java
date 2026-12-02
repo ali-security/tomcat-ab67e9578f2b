@@ -94,6 +94,28 @@ public class TestHttp2Sni extends Http2TestBase {
 
 
     /*
+     * Exploit: TLS handshake for [localhost] then a request with neither an :authority pseudo header nor a host header
+     * so there is no protocol host name to check against the SNI host name. The request must be rejected.
+     */
+    @Test
+    public void testAuthorityMissing() throws Exception {
+        doSniConnect("localhost", true);
+
+        List<Header> headers = new ArrayList<>(3);
+        headers.add(new Header(":method", "GET"));
+        headers.add(new Header(":scheme", "https"));
+        headers.add(new Header(":path", "/simple"));
+
+        sendGetRequest(3, headers);
+
+        parser.readFrame();
+
+        String trace = output.getTrace();
+        Assert.assertTrue(trace, trace.contains("0-Goaway-[3]-[1]"));
+    }
+
+
+    /*
      * Control: the host name in the request matches the host name used for the TLS handshake so the request is
      * processed as normal.
      */
